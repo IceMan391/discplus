@@ -4,8 +4,7 @@ A disc, ring, track and rounded-rectangle mesh primitive for Blender.
 
 Disc+ Primitive (DiscPlus) adds **Disc+** to the Add Mesh menu: a flat disc with an inner radius, ring and rotation segments, slicing, straight extensions, and a choice of center fill, including an all-quad grid.
 
-<!-- Replace with your listing image -->
-![Disc+ center fill options: Fan, N-gon and Quad Grid](images/center-fill.png)
+![Disc+ Primitive: Fan, Grid and N-gon fills, slices, Extend and Radial UVs](images/title.jpg)
 
 ## Features
 
@@ -17,6 +16,16 @@ Disc+ Primitive (DiscPlus) adds **Disc+** to the Add Mesh menu: a flat disc with
 - **Orientation:** face the shape along ±X, ±Y or ±Z.
 - **UVs:** planar, or radial: the ring unrolls into a strip so textures follow the shape.
 - **Works in Edit Mode:** add the shape straight into the mesh you're editing.
+
+### Extend: tracks and rounded rectangles
+
+Extend X and Extend Y add straight sections, turning a disc into a track shape or a rounded rectangle. Straight sections get the same segment spacing as the curves, and every center fill works with them.
+
+![Extend with Fan, Quad Grid and N-gon fills](images/extend.png)
+
+Add an Inner Radius and you get a rounded frame, with even quads all the way around:
+
+![Rounded frames in one step](images/frame.png)
 
 ## Installation
 
@@ -33,6 +42,8 @@ Requires Blender 4.2 or newer.
 ## Usage
 
 In the 3D Viewport, press **Shift+A → Mesh → Disc+**. Then open the **Adjust Last Operation** panel at the bottom left to change the settings.
+
+<img src="images/panel.png" alt="The Disc+ settings panel" width="300">
 
 ## Settings
 
@@ -53,19 +64,27 @@ In the 3D Viewport, press **Shift+A → Mesh → Disc+**. Then open the **Adjust
 
 ### Center fill
 
+![Center fill options: Fan, Quad Grid and N-gon](images/center-fill.png)
+
 - **Fan:** triangles meet at the center. This is the classic disc layout.
 - **N-gon:** a single face closes the center. It's lightweight and works well for booleans, Solidify, inset and extrude.
 - **Quad Grid:** a grid of quads in the middle, surrounded by loops that follow the outer shape. All the faces are quads, so it subdivides and deforms cleanly.
+
+### Radial UVs
+
+Radial UVs unroll the ring into a strip, so textures such as text, dashes or gradients follow the shape.
+
+![Text wrapped around a ring with Radial UVs](images/radial-uv.png)
+
+- **How it maps:** U runs clockwise around the shape, starting at +X (marked as a seam); V runs from the inner edge (0) to the outer edge (1). Solid centers (Fan, N-gon, Quad Grid) get their own planar island above the strip.
+- **Strip ratio:** in Radial mode the panel shows the strip's length-to-width ratio. For text, logos or other artwork that should wrap exactly once, make the texture in that ratio (e.g. 18 : 1 → 4096 × 228) and leave Keep Proportions off. Square textures suit seamless repeating patterns with Keep Proportions on.
+- **Texture bending on rings:** each face of a ring is narrower at its inner edge than its outer edge, but is a rectangle in the UV strip, so straight lines in a texture can bend slightly across a face. This is normal in any 3D software. For a clean result, use 3–4 **Disc Segments** and more **Rotation Segments** (e.g. 64), or add a Subdivision Surface modifier (Catmull-Clark, level 2 or more), which also rounds off the outline.
 
 ### Good to know
 
 - When Extend X or Extend Y is set, **Rotation Segments** is rounded to a multiple of 4, so each corner gets an equal share. With Quad Grid, it is rounded to a multiple of 8.
 - **Slice** is unavailable when an Extend value is set.
 - **Quad Grid** uses Fan when Slice is on.
-- **Radial UVs:** U runs clockwise around the shape, starting at +X (marked as a seam); V runs from the inner edge (0) to the outer edge (1). Solid centers (Fan, N-gon, Quad Grid) get their own planar island above the strip.
-- **Strip ratio:** in Radial mode the panel shows the strip's length-to-width ratio. For text, logos or other artwork that should wrap exactly once, make the texture in that ratio (e.g. 18 : 1 → 4096 × 228) and leave Keep Proportions off. Square textures suit seamless repeating patterns with Keep Proportions on.
-- **Texture bending on rings:** each face of a ring is narrower at its inner edge than its outer edge, but is a rectangle in the UV strip, so straight lines in a texture can bend slightly across a face. This is normal in any 3D software. For a clean result, use 3–4 **Disc Segments** and more **Rotation Segments** (e.g. 64), or add a Subdivision Surface modifier (Catmull-Clark, level 2 or more), which also rounds off the outline.
-- Straight sections automatically get the same segment spacing as the curves, so the quads stay roughly even.
 
 ## Reporting issues
 
