@@ -1,57 +1,76 @@
-# DiscPlus
-Disc, ring, track and rounded-rectangle mesh primitive for Blender
+# Disc+ Primitive
 
-DiscPlus adds Disc+ to the Add Mesh menu: a flat disc with an inner radius, ring and rotation segments, slicing, straight extensions, and a choice of center fill, including an all-quad grid.
+A disc, ring, track and rounded-rectangle mesh primitive for Blender.
+
+Disc+ Primitive (DiscPlus) adds **Disc+** to the Add Mesh menu: a flat disc with an inner radius, ring and rotation segments, slicing, straight extensions, and a choice of center fill, including an all-quad grid.
+
 <!-- Replace with your listing image -->
-DiscPlus center fill options: Fan, N-gon and Quad Grid
+![Disc+ center fill options: Fan, N-gon and Quad Grid](images/center-fill.png)
 
-Features
-Inner and outer radius: make a solid disc or a ring with a hole.
-Disc and rotation segments: control the number of rings and the segments around the shape.
-Extend X / Extend Y: add straight sections to turn a disc into a track (stadium) shape or a rounded rectangle.
-Center fill: choose Fan, N-gon or Quad Grid. Quad Grid gives you all-quad topology with no poles.
-Slice: create part of a disc, from any start angle to any end angle.
-Orientation: face the shape along ±X, ±Y or ±Z.
-UVs: generate a planar UV map.
-Works in Edit Mode: add the shape straight into the mesh you're editing.
+## Features
 
-Installation
-From Blender Extensions (recommended) In Blender, go to Edit → Preferences → Get Extensions, search for DiscPlus and click Install.
-From a file
-Download the latest discplus-x.x.x.zip from Releases.
-In Blender, go to Edit → Preferences → Add-ons.
-Open the dropdown at the top right, choose Install from Disk… and select the zip.
+- **Inner and outer radius:** make a solid disc or a ring with a hole.
+- **Disc and rotation segments:** control the number of rings and the segments around the shape.
+- **Extend X / Extend Y:** add straight sections to turn a disc into a track (stadium) shape or a rounded rectangle.
+- **Center fill:** choose **Fan**, **N-gon** or **Quad Grid**. Quad Grid gives you all-quad topology with no poles.
+- **Slice:** create part of a disc, from any start angle to any end angle.
+- **Orientation:** face the shape along ±X, ±Y or ±Z.
+- **UVs:** planar, or radial: the ring unrolls into a strip so textures follow the shape.
+- **Works in Edit Mode:** add the shape straight into the mesh you're editing.
+
+## Installation
+
+**From Blender Extensions (recommended)**
+In Blender, go to **Edit → Preferences → Get Extensions**, search for **Disc+ Primitive** and click **Install**.
+
+**From a file**
+1. Download the latest `discplus-x.x.x.zip` from [Releases](../../releases).
+2. In Blender, go to **Edit → Preferences → Add-ons**.
+3. Open the dropdown at the top right, choose **Install from Disk…** and select the zip.
 
 Requires Blender 4.2 or newer.
 
-Usage
-In the 3D Viewport, press Shift+A → Mesh → Disc+. Then open the Adjust Last Operation panel at the bottom left to change the settings.
+## Usage
 
-Settings
-Setting	What it does
-Inner Radius	Size of the hole in the center. 0 gives a solid disc.
-Outer Radius	Outer size of the shape.
-Disc Segments	Number of rings from the inside to the outside. With Quad Grid, the number of loops around the grid.
-Rotation Segments	Number of segments around the shape.
-Extend X / Extend Y	Adds a straight section along that axis. 0 keeps the shape round.
-Center Fill	How a solid disc (Inner Radius 0) is filled: Fan, N-gon or Quad Grid.
-Core Size	Size of the center grid when using Quad Grid.
-Orientation	The direction the shape faces.
-Slice / From / To	Creates only part of the disc, between two angles.
-Generate UVs	Adds a planar UV map.
-Center fill
-Fan: triangles meet at the center. This is the classic disc layout.
-N-gon: a single face closes the center. It's lightweight and works well for booleans, Solidify, inset and extrude.
-Quad Grid: a grid of quads in the middle, surrounded by loops that follow the outer shape. All the faces are quads, so it subdivides and deforms cleanly.
+In the 3D Viewport, press **Shift+A → Mesh → Disc+**. Then open the **Adjust Last Operation** panel at the bottom left to change the settings.
 
-Good to know
-When Extend X or Extend Y is set, Rotation Segments is rounded to a multiple of 4, so each corner gets an equal share. With Quad Grid, it is rounded to a multiple of 8.
-Slice is unavailable when an Extend value is set.
-Quad Grid uses Fan when Slice is on.
-Straight sections automatically get the same segment spacing as the curves, so the quads stay roughly even.
-Reporting issues
-Found a bug or have an idea? Please open an issue. Include your Blender version and the settings you used.
+## Settings
 
-License
-GPL-3.0-or-later
+| Setting | What it does |
+|---|---|
+| **Inner Radius** | Size of the hole in the center. 0 gives a solid disc. |
+| **Outer Radius** | Outer size of the shape. |
+| **Disc Segments** | Number of rings from the inside to the outside. With Quad Grid, the number of loops around the grid. |
+| **Rotation Segments** | Number of segments around the shape. |
+| **Extend X / Extend Y** | Adds a straight section along that axis. 0 keeps the shape round. |
+| **Center Fill** | How a solid disc (Inner Radius 0) is filled: Fan, N-gon or Quad Grid. |
+| **Core Size** | Size of the center grid when using Quad Grid. |
+| **Orientation** | The direction the shape faces. |
+| **Slice / From / To** | Creates only part of the disc, between two angles. |
+| **UVs** | None, Planar (top-down), or Radial (unrolls the ring into a strip). |
+| **Keep Proportions** | Radial only: scales U to the real length so square textures stay square and tile. |
+| **Whole Repeats** | Radial with Keep Proportions: rounds to a whole number of repeats so tiling textures meet cleanly at the seam. |
 
+### Center fill
+
+- **Fan:** triangles meet at the center. This is the classic disc layout.
+- **N-gon:** a single face closes the center. It's lightweight and works well for booleans, Solidify, inset and extrude.
+- **Quad Grid:** a grid of quads in the middle, surrounded by loops that follow the outer shape. All the faces are quads, so it subdivides and deforms cleanly.
+
+### Good to know
+
+- When Extend X or Extend Y is set, **Rotation Segments** is rounded to a multiple of 4, so each corner gets an equal share. With Quad Grid, it is rounded to a multiple of 8.
+- **Slice** is unavailable when an Extend value is set.
+- **Quad Grid** uses Fan when Slice is on.
+- **Radial UVs:** U runs clockwise around the shape, starting at +X (marked as a seam); V runs from the inner edge (0) to the outer edge (1). Solid centers (Fan, N-gon, Quad Grid) get their own planar island above the strip.
+- **Strip ratio:** in Radial mode the panel shows the strip's length-to-width ratio. For text, logos or other artwork that should wrap exactly once, make the texture in that ratio (e.g. 18 : 1 → 4096 × 228) and leave Keep Proportions off. Square textures suit seamless repeating patterns with Keep Proportions on.
+- **Texture bending on rings:** each face of a ring is narrower at its inner edge than its outer edge, but is a rectangle in the UV strip, so straight lines in a texture can bend slightly across a face. This is normal in any 3D software. For a clean result, use 3–4 **Disc Segments** and more **Rotation Segments** (e.g. 64), or add a Subdivision Surface modifier (Catmull-Clark, level 2 or more), which also rounds off the outline.
+- Straight sections automatically get the same segment spacing as the curves, so the quads stay roughly even.
+
+## Reporting issues
+
+Found a bug or have an idea? Please open an [issue](../../issues). Include your Blender version and the settings you used.
+
+## License
+
+[GPL-3.0-or-later](LICENSE)

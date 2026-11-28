@@ -1,0 +1,21 @@
+schema_version = "1.0.0"
+
+id = "discplus"
+version = "1.0.0"
+name = "Disc+ Primitive"
+tagline = "Disc, ring, track and rounded-rectangle mesh primitive"
+maintainer = "C <16171450+IceMan391@users.noreply.github.com>"
+type = "add-on"
+
+website = "https://github.com/IceMan391/discplus"
+
+tags = ["Add Mesh", "Modeling"]
+
+blender_version_min = "4.2.0"
+
+license = [
+  "SPDX:GPL-3.0-or-later",
+]
+copyright = [
+  "2026 C",
+]
