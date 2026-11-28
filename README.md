@@ -17,6 +17,12 @@ Disc+ Primitive (DiscPlus) adds **Disc+** to the Add Mesh menu: a flat disc with
 - **UVs:** planar, or radial: the ring unrolls into a strip so textures follow the shape.
 - **Works in Edit Mode:** add the shape straight into the mesh you're editing.
 
+### Segments, slices and holes
+
+Set an **Inner Radius** for a hole, **Disc Segments** for the rings from inside to outside, and **Rotation Segments** for the divisions around the shape. **Slice** keeps only part of the disc, from any start angle to any end angle, including ranges that cross 0°.
+
+![Segments, slices and holes](images/slice.png)
+
 ### Extend: tracks and rounded rectangles
 
 Extend X and Extend Y add straight sections, turning a disc into a track shape or a rounded rectangle. Straight sections get the same segment spacing as the curves, and every center fill works with them.
