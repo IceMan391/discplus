@@ -64,7 +64,7 @@ In the 3D Viewport, press **Shift+A → Mesh → Disc+**. Then open the **Adjust
 | **Core Size** | Size of the center grid when using Quad Grid. |
 | **Orientation** | The direction the shape faces. |
 | **Slice / From / To** | Creates only part of the disc, between two angles. |
-| **UVs** | None, Planar (top-down), or Radial (unrolls the ring into a strip). |
+| **UVs** | None, Planar (top-down), or Radial (unrolls the ring into a strip; needs an Inner Radius). |
 | **Keep Proportions** | Radial only: scales U to the real length so square textures stay square and tile. |
 | **Whole Repeats** | Radial with Keep Proportions: rounds to a whole number of repeats so tiling textures meet cleanly at the seam. |
 
@@ -78,11 +78,11 @@ In the 3D Viewport, press **Shift+A → Mesh → Disc+**. Then open the **Adjust
 
 ### Radial UVs
 
-Radial UVs unroll the ring into a strip, so textures such as text, dashes or gradients follow the shape.
+Radial UVs unroll the ring into a strip, so textures such as text, dashes or gradients follow the shape. Radial UVs need an **Inner Radius**: solid shapes automatically use Planar UVs, so the whole face can be textured and painted as one image.
 
 ![Text wrapped around a ring with Radial UVs](images/radial-uv.png)
 
-- **How it maps:** U runs clockwise around the shape, starting at +X (marked as a seam); V runs from the inner edge (0) to the outer edge (1). Solid centers (Fan, N-gon, Quad Grid) get their own planar island above the strip.
+- **How it maps:** U runs clockwise around the shape, starting at +X (marked as a seam); V runs from the inner edge (0) to the outer edge (1).
 - **Strip ratio:** in Radial mode the panel shows the strip's length-to-width ratio. For text, logos or other artwork that should wrap exactly once, make the texture in that ratio (e.g. 18 : 1 → 4096 × 228) and leave Keep Proportions off. Square textures suit seamless repeating patterns with Keep Proportions on.
 - **Texture bending on rings:** each face of a ring is narrower at its inner edge than its outer edge, but is a rectangle in the UV strip, so straight lines in a texture can bend slightly across a face. This is normal in any 3D software. For a clean result, use 3–4 **Disc Segments** and more **Rotation Segments** (e.g. 64), or add a Subdivision Surface modifier (Catmull-Clark, level 2 or more), which also rounds off the outline.
 
