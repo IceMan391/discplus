@@ -16,9 +16,6 @@ HALF_PI = math.pi / 2.0
 SQRT2 = math.sqrt(2.0)
 EPS = 1e-6
 
-# Gap between the radial strip and the center island in UV space.
-CENTER_ISLAND_GAP = 0.1
-
 ORIENTATION_MATRICES = {
     'PX': Matrix.Rotation(math.radians(90.0), 4, 'Y'),
     'NX': Matrix.Rotation(math.radians(-90.0), 4, 'Y'),
@@ -203,13 +200,17 @@ def axis_coords(half_len, core, half_corner, straight_count):
 
 def build_grid(bm, outer, rot_segs, disc_segs, half_x, half_y, core_size):
     """All-quad solid build: a rectangular quad grid in the middle, surrounded by
-    concentric loops that follow the outer shape."""
+    concentric arc loops that follow the outer shape."""
     corner_segs = max(2, 2 * round(rot_segs / 8))
     half_corner = corner_segs // 2
 
     cols, closed, (count_x, count_y) = rounded_columns(corner_segs, half_x, half_y, outer * 0.5)
 
-    core = max(0.05, min(core_size, 0.95)) * outer / SQRT2
+    core_factor = max(0.05, min(core_size, 0.95))
+    core = core_factor * outer / SQRT2
+    # The grid's corners sit on this radius around each corner center; every
+    # loop outside the grid is a true arc between it and the outer radius.
+    core_radius = core_factor * outer
 
     xs = axis_coords(half_x, core, half_corner, count_x)
     ys = axis_coords(half_y, core, half_corner, count_y)
@@ -244,15 +245,11 @@ def build_grid(bm, outer, rot_segs, disc_segs, half_x, half_y, core_size):
 
     ring0 = [grid[i][j] for (i, j) in path]
     rings = [ring0]
+    # Loops outside the grid are true arcs (concentric, like Fan mode). The
+    # square-to-round transition happens in the band next to the grid.
     for s in range(1, disc_segs + 1):
-        t = s / disc_segs
-        ring = []
-        for (a, ox, oy), (i, j) in zip(cols, path):
-            px = outer * math.cos(a) + ox
-            py = outer * math.sin(a) + oy
-            gx = xs[i]
-            gy = ys[j]
-            ring.append(bm.verts.new((gx + (px - gx) * t, gy + (py - gy) * t, 0.0)))
+        r = core_radius + (outer - core_radius) * s / disc_segs
+        ring = [bm.verts.new((r * math.cos(a) + ox, r * math.sin(a) + oy, 0.0)) for (a, ox, oy) in cols]
         rings.append(ring)
 
     strip = connect_rings(bm, rings, closed)
@@ -272,37 +269,11 @@ def planar_uv_map(faces, outer, half_x, half_y):
     return result
 
 
-def ring_is_degenerate(ring, closed):
-    n = len(ring)
-    count = n if closed else n - 1
-    return any(ring[j] is ring[(j + 1) % n] for j in range(count))
-
-
-class RadialLayout:
-    """Which part of a BuildResult becomes the radial strip. A collapsed innermost
-    ring (a Fan center) cannot be unrolled without gaps, so the faces touching it
-    join the planar center island instead."""
-
-    def __init__(self, result):
-        rings = result.rings
-        start = 1 if ring_is_degenerate(rings[0], result.closed) else 0
-        self.closed = result.closed
-        self.center_faces = list(result.center_faces)
-        self.center_faces += [f for (f, i, j) in result.strip_faces if i < start]
-        if len(rings) - start >= 2:
-            self.rings = rings[start:]
-            self.strip_faces = [(f, i - start, j) for (f, i, j) in result.strip_faces if i >= start]
-        else:
-            self.rings = []
-            self.strip_faces = []
-
-
-def strip_columns(layout):
+def strip_columns(rings, closed):
     """U position (0-1, counter-clockwise) for each column, by arc length averaged
     across rings, plus the strip's length-to-width ratio."""
-    rings = layout.rings
     n = len(rings[0])
-    seg_count = n if layout.closed else n - 1
+    seg_count = n if closed else n - 1
 
     acc = [0.0] * n
     perimeters = []
@@ -328,82 +299,49 @@ def strip_columns(layout):
     return us, ratio
 
 
-def radial_uv_map(layout, keep_proportions, whole_repeats):
-    """Unroll the strip: U runs clockwise around the shape (cut at the start
-    column), V runs from the inner ring (0) to the outer ring (1). Center faces get
-    their own planar island above the strip.
+def radial_uv_map(result, keep_proportions, whole_repeats):
+    """Unroll the ring into a strip: U runs clockwise around the shape (cut at the
+    start column), V runs from the inner ring (0) to the outer ring (1). Only used
+    for shapes with a hole, so every face belongs to the strip.
     Returns ({face: {vert: (u, v)}}, strip_ratio)."""
+    rings = result.rings
+    n = len(rings[0])
+    ring_count = len(rings)
+    us, ratio = strip_columns(rings, result.closed)
+
+    u_end = 1.0
+    if keep_proportions and ratio > EPS:
+        u_end = max(1, round(ratio)) if whole_repeats else ratio
+        us = [u * u_end for u in us]
+
+    # U runs clockwise (like lettering around a coin) so that, with V pointing
+    # outward, the strip is not mirrored.
+    us = [u_end - u for u in us]
+    vs = [i / (ring_count - 1) for i in range(ring_count)]
+
     uv = {}
-    ratio = 0.0
-
-    if layout.strip_faces:
-        rings = layout.rings
-        n = len(rings[0])
-        ring_count = len(rings)
-        us, ratio = strip_columns(layout)
-
-        u_end = 1.0
-        if keep_proportions and ratio > EPS:
-            u_end = max(1, round(ratio)) if whole_repeats else ratio
-            us = [u * u_end for u in us]
-
-        # U runs clockwise (like lettering around a coin) so that, with V pointing
-        # outward, the strip is not mirrored.
-        us = [u_end - u for u in us]
-        vs = [i / (ring_count - 1) for i in range(ring_count)]
-
-        for face, i, j in layout.strip_faces:
-            j2 = j + 1
-            u1 = us[j]
-            u2 = us[j2] if j2 < n else 0.0
-            a = rings[i][j]
-            b = rings[i + 1][j]
-            c = rings[i + 1][j2 % n]
-            d = rings[i][j2 % n]
-            uv[face] = {a: (u1, vs[i]), b: (u1, vs[i + 1]), c: (u2, vs[i + 1]), d: (u2, vs[i])}
-
-    # Center island: planar, fitted into a unit square above the strip (or in
-    # the 0-1 square when there is no strip, e.g. a solid single-segment disc).
-    if layout.center_faces:
-        verts = {v for f in layout.center_faces for v in f.verts}
-        min_x = min(v.co[0] for v in verts)
-        max_x = max(v.co[0] for v in verts)
-        min_y = min(v.co[1] for v in verts)
-        max_y = max(v.co[1] for v in verts)
-        size = max(max_x - min_x, max_y - min_y, EPS)
-        v_offset = 1.0 + CENTER_ISLAND_GAP if layout.strip_faces else 0.0
-        for face in layout.center_faces:
-            uv[face] = {
-                v: ((v.co[0] - min_x) / size, v_offset + (v.co[1] - min_y) / size)
-                for v in face.verts
-            }
+    for face, i, j in result.strip_faces:
+        j2 = j + 1
+        u1 = us[j]
+        u2 = us[j2] if j2 < n else 0.0
+        a = rings[i][j]
+        b = rings[i + 1][j]
+        c = rings[i + 1][j2 % n]
+        d = rings[i][j2 % n]
+        uv[face] = {a: (u1, vs[i]), b: (u1, vs[i + 1]), c: (u2, vs[i + 1]), d: (u2, vs[i])}
 
     return uv, ratio
 
 
-def mark_radial_seams(bm, layout):
-    """Mark the cut where the strip wraps, and the border of the center island."""
-    if not layout.strip_faces:
+def mark_radial_seams(bm, result):
+    """Mark the cut where the strip wraps around a closed shape."""
+    if not result.closed:
         return
-    rings = layout.rings
-    n = len(rings[0])
-
-    def seam(v1, v2):
-        if v1 is v2:
-            return
-        edge = bm.edges.get((v1, v2))
+    rings = result.rings
+    for i in range(len(rings) - 1):
+        edge = bm.edges.get((rings[i][0], rings[i + 1][0]))
         if edge is not None:
             edge.seam = True
-
-    if layout.closed:
-        for i in range(len(rings) - 1):
-            seam(rings[i][0], rings[i + 1][0])
-
-    if layout.center_faces:
-        ring0 = rings[0]
-        count = n if layout.closed else n - 1
-        for j in range(count):
-            seam(ring0[j], ring0[(j + 1) % n])
 
 
 def write_uvs(bm, uv_map):
@@ -422,8 +360,9 @@ def build_disc(bm, inner, outer, rot_segs, disc_segs, use_slice, angle_from, ang
     """Build the disc in local XY (normal +Z) into the given bmesh.
     center_fill is 'FAN', 'NGON' or 'GRID' (only used when inner radius is 0;
     'GRID' falls back to 'FAN' when slicing). uv_mode is 'NONE', 'PLANAR' or 'RADIAL'.
+    Radial UVs need a hole: solid shapes (inner radius 0) use planar UVs instead.
     Returns (uv_map or None, strip_ratio); strip_ratio is 0 unless radial UVs
-    produced a strip."""
+    were used."""
     inner = max(0.0, min(inner, outer - EPS))
     half_x = max(0.0, extend_x) * 0.5
     half_y = max(0.0, extend_y) * 0.5
@@ -438,13 +377,15 @@ def build_disc(bm, inner, outer, rot_segs, disc_segs, use_slice, angle_from, ang
                            half_x, half_y, use_ngon=center_fill == 'NGON')
 
     ratio = 0.0
+    if uv_mode == 'RADIAL' and inner < EPS:
+        uv_mode = 'PLANAR'
+
     if uv_mode == 'PLANAR':
         faces = [f for (f, i, j) in result.strip_faces] + result.center_faces
         uv_map = planar_uv_map(faces, outer, half_x, half_y)
     elif uv_mode == 'RADIAL':
-        layout = RadialLayout(result)
-        uv_map, ratio = radial_uv_map(layout, keep_proportions, whole_repeats)
-        mark_radial_seams(bm, layout)
+        uv_map, ratio = radial_uv_map(result, keep_proportions, whole_repeats)
+        mark_radial_seams(bm, result)
     else:
         return None, ratio
 
@@ -568,8 +509,8 @@ class MESH_OT_primitive_discplus_add(bpy.types.Operator, AddObjectHelper):
         items=(
             ('NONE', "None", "No UV map"),
             ('PLANAR', "Planar", "Top-down projection fitted to the 0-1 UV square"),
-            ('RADIAL', "Radial", "Unrolls the rings into a strip: U runs clockwise around the shape, "
-                                 "V from inner to outer edge. Solid centers get their own island"),
+            ('RADIAL', "Radial", "Unrolls the ring into a strip: U runs clockwise around the shape, "
+                                 "V from inner to outer edge. Needs an Inner Radius; solid shapes use Planar"),
         ),
         default='PLANAR',
     )
@@ -637,20 +578,23 @@ class MESH_OT_primitive_discplus_add(bpy.types.Operator, AddObjectHelper):
         col = layout.column(align=True)
         col.prop(self, "uv_mode")
         if self.uv_mode == 'RADIAL':
-            col.prop(self, "keep_proportions")
+            has_hole = self.inner_radius >= EPS
             sub = col.column(align=True)
-            sub.active = self.keep_proportions
-            sub.prop(self, "whole_repeats")
+            sub.active = has_hole
+            sub.prop(self, "keep_proportions")
+            subsub = sub.column(align=True)
+            subsub.active = has_hole and self.keep_proportions
+            subsub.prop(self, "whole_repeats")
             row = col.row()
             row.alignment = 'RIGHT'
-            if self.strip_ratio > EPS:
+            if not has_hole:
+                row.label(text="Radial needs an Inner Radius: using Planar")
+            elif self.strip_ratio > EPS:
                 text = "Strip ratio  %.1f : 1" % self.strip_ratio
                 if self.keep_proportions:
                     repeats = max(1, round(self.strip_ratio)) if self.whole_repeats else self.strip_ratio
                     text += "  (%s repeats)" % (repeats if self.whole_repeats else "%.2f" % repeats)
                 row.label(text=text)
-            else:
-                row.label(text="No ring strip: planar island only")
 
         layout.separator()
         layout.prop(self, "align")
