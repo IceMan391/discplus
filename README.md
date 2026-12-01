@@ -35,13 +35,11 @@ Add an Inner Radius and you get a rounded frame, with even quads all the way aro
 
 ## Installation
 
-**From Blender Extensions (recommended)**
-In Blender, go to **Edit → Preferences → Get Extensions**, search for **Disc+ Primitive** and click **Install**.
-
-**From a file**
 1. Download the latest `discplus-x.x.x.zip` from [Releases](../../releases).
 2. In Blender, go to **Edit → Preferences → Add-ons**.
 3. Open the dropdown at the top right, choose **Install from Disk…** and select the zip.
+
+To update, install the newer zip the same way.
 
 Requires Blender 4.2 or newer.
 
